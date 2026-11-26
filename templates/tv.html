@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAN Watch — TV</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141821;
+    --line: #262c3a;
+    --text: #eef1f7;
+    --muted: #8a93a8;
+    --accent: #ffb020;   /* rally amber */
+    --accent2: #3ad1ff;  /* now playing */
+    --pitch: #3ecf6e;    /* soccer green */
+    --gold: #ffd54a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    overflow: hidden; cursor: none; }
+
+  .board { height: 100vh; display: grid; gap: 1.2vw; padding: 1.2vw;
+    grid-template-columns: 1.3fr 1fr;
+    grid-template-rows: auto minmax(0, .8fr) minmax(0, 1.25fr);
+    grid-template-areas:
+      "head head"
+      "game rally"
+      "cup  rally"; }
+
+  header { grid-area: head; display: flex; justify-content: space-between;
+    align-items: baseline; padding: 0 .4vw; }
+  header .brand { font-size: 1.6vw; font-weight: 800; letter-spacing: .3em;
+    color: var(--muted); text-transform: uppercase; }
+  header .clock { font-size: 2.4vw; font-weight: 700;
+    font-variant-numeric: tabular-nums; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line);
+    border-radius: 1vw; padding: 1.6vw 2vw; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column; }
+  .label { font-size: 1.1vw; font-weight: 700; letter-spacing: .25em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: .8vw; }
+
+  /* ---- Now playing ---- */
+  .game { grid-area: game; border-top: .4vw solid var(--accent2); }
+  .game h1 { font-size: 3.6vw; line-height: 1.05; font-weight: 900;
+    margin-bottom: 1vw; }
+  .game .text { font-size: 1.75vw; line-height: 1.4; white-space: pre-wrap;
+    color: #d6dbe6; overflow: hidden; }
+
+  /* ---- Rally record ---- */
+  .rally { grid-area: rally; border-top: .4vw solid var(--accent); }
+  .track { color: var(--accent); }
+  .record { margin-bottom: 1.6vw; }
+  .record .time { font-size: 6vw; font-weight: 900; line-height: 1;
+    font-variant-numeric: tabular-nums; color: var(--gold); }
+  .record .who { font-size: 2.6vw; font-weight: 700; margin-top: .4vw; }
+  .record .empty { font-size: 2vw; color: var(--muted); }
+
+  .rally h2 { font-size: 1vw; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--muted); margin: 1vw 0 .5vw; font-weight: 700; }
+  ol { list-style: none; }
+  li { display: flex; gap: .8vw; align-items: baseline; font-size: 1.4vw;
+    padding: .35vw 0; border-bottom: 1px solid var(--line); }
+  li .n { color: var(--muted); width: 1.8vw; text-align: right; }
+  li .p { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li .t { font-variant-numeric: tabular-nums; font-weight: 700; }
+  li .d { font-variant-numeric: tabular-nums; color: var(--muted);
+    font-size: 1.05vw; min-width: 5vw; text-align: right; }
+  #board li:first-child .t { color: var(--gold); }
+
+  /* ---- Cup ---- */
+  .cup { grid-area: cup; border-top: .4vw solid var(--pitch); }
+  .cup-head { display: flex; justify-content: space-between; align-items: baseline;
+    gap: 2vw; }
+  .cup-head .label { margin-bottom: 1vw; }
+  .next { font-size: 1.6vw; color: var(--pitch); font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .next span { color: var(--muted); font-weight: 400; }
+
+  .bracket { flex: 1; min-height: 0; display: flex; gap: 1.2vw; }
+  .round { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .round h3 { font-size: 1.05vw; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .12em; margin-bottom: .5vw;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .matches { flex: 1; min-height: 0; display: flex; flex-direction: column;
+    justify-content: space-around; gap: .5vw; }
+  .match { border: 1px solid var(--line); border-radius: .5vw;
+    padding: .3vw .7vw; background: #10141c; }
+  .match.next-up { border-color: var(--pitch);
+    box-shadow: 0 0 1.2vw rgba(62, 207, 110, .35); }
+  .side { display: flex; align-items: baseline; gap: .6vw; font-size: 1.3vw;
+    line-height: 1.45; }
+  .side .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side .score { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .side .pens { font-size: .9vw; color: var(--muted); }
+  .match.done .side { color: var(--muted); }
+  .match.done .side.win { color: var(--text); font-weight: 700; }
+  .match.done .side.win .score { color: var(--gold); }
+  .cup .empty { font-size: 2vw; color: var(--muted); }
+
+  /* ---- New record celebration ---- */
+  .flash { animation: flash 1.2s ease-in-out 4; }
+  @keyframes flash {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 213, 74, 0); }
+    50% { box-shadow: 0 0 4vw .6vw rgba(255, 213, 74, .55); }
+  }
+  .banner { position: fixed; inset: 0; display: grid; place-items: center;
+    background: rgba(0, 0, 0, .7); font-size: 8vw; font-weight: 900;
+    color: var(--gold); text-align: center; line-height: 1.1;
+    opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .banner small { display: block; font-size: 3.5vw; color: var(--text); }
+  .banner.show { opacity: 1; }
+
+  .offline { position: fixed; bottom: 1vw; right: 1vw; font-size: 1vw;
+    color: #ff6b6b; display: none; }
+</style>
+</head>
+<body>
+<div class="board">
+  <header>
+    <div class="brand">LAN Watch</div>
+    <div class="clock" id="clock"></div>
+  </header>
+
+  <section class="panel game">
+    <div class="label">Nyt pelataan</div>
+    <h1 id="game-title"></h1>
+    <div class="text" id="game-text"></div>
+  </section>
+
+  <section class="panel rally" id="rally">
+    <div class="label">Rallin ennätys · <span class="track" id="track"></span></div>
+    <div class="record" id="record"></div>
+    <h2>Parhaat ajat</h2>
+    <ol id="board"></ol>
+    <h2 id="history-head">Aiemmat ennätykset</h2>
+    <ol id="history"></ol>
+  </section>
+
+  <section class="panel cup">
+    <div class="cup-head">
+      <div class="label" id="cup-title"></div>
+      <div class="next" id="next"></div>
+    </div>
+    <div class="bracket" id="bracket"></div>
+  </section>
+</div>
+
+<div class="banner" id="banner"></div>
+<div class="offline" id="offline">● yhteys katkesi – yritetään uudelleen</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let lastRecordId = undefined;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+
+function row(cells) {
+  const li = el("li");
+  for (const [cls, text] of cells) li.append(el("span", cls, text));
+  return li;
+}
+
+function side(name, goals, pens, isWin) {
+  const d = el("div", "side" + (isWin ? " win" : ""));
+  d.append(el("span", "name", name));
+  if (pens !== null) d.append(el("span", "pens", "rp " + pens));
+  d.append(el("span", "score", goals === null ? "" : goals));
+  return d;
+}
+
+function renderCup(cup) {
+  $("cup-title").textContent = cup.title;
+
+  const next = $("next");
+  next.replaceChildren();
+  if (cup.next) {
+    next.append(el("span", "", "Seuraavaksi: "),
+                document.createTextNode(cup.next.home + " – " + cup.next.away));
+  }
+
+  const bracket = $("bracket");
+  if (!cup.rounds.length) {
+    bracket.replaceChildren(el("div", "empty", "Ei vielä otteluita"));
+    return;
+  }
+  bracket.replaceChildren(...cup.rounds.map(r => {
+    const col = el("div", "round");
+    col.append(el("h3", "", r.name));
+    const list = el("div", "matches");
+    for (const m of r.matches) {
+      const card = el("div", "match" + (m.hg !== null ? " done" : "")
+                              + (m.next ? " next-up" : ""));
+      card.append(side(m.home, m.hg, m.hp, m.winner === "home"),
+                  side(m.away, m.ag, m.ap, m.winner === "away"));
+      list.append(card);
+    }
+    col.append(list);
+    return col;
+  }));
+}
+
+function render(s) {
+  $("game-title").textContent = s.game_title;
+  $("game-text").textContent = s.game_text;
+  $("track").textContent = s.track;
+
+  const rec = $("record");
+  rec.replaceChildren();
+  if (s.record) {
+    rec.append(el("div", "time", s.record.time), el("div", "who", s.record.player));
+  } else {
+    rec.append(el("div", "empty", "Ei vielä aikoja – aja ensimmäinen!"));
+  }
+
+  $("board").replaceChildren(...s.leaderboard.map(r =>
+    row([["n", r.rank], ["p", r.player], ["t", r.time], ["d", r.gap]])));
+  $("history").replaceChildren(...s.history.map(r =>
+    row([["p", r.player], ["t", r.time], ["d", r.at]])));
+  $("history-head").style.display = s.history.length ? "" : "none";
+
+  renderCup(s.cup);
+
+  // Celebrate a new record (but not on first page load)
+  const id = s.record ? s.record.id : null;
+  if (lastRecordId !== undefined && id !== null && id !== lastRecordId) {
+    celebrate(s.record);
+  }
+  lastRecordId = id;
+}
+
+function celebrate(rec) {
+  const b = $("banner");
+  b.replaceChildren(document.createTextNode("UUSI ENNÄTYS! " + rec.time),
+                    el("small", "", rec.player));
+  b.classList.add("show");
+  const panel = $("rally");
+  panel.classList.remove("flash"); void panel.offsetWidth; panel.classList.add("flash");
+  setTimeout(() => b.classList.remove("show"), 6000);
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+    $("offline").style.display = "none";
+  } catch (e) {
+    $("offline").style.display = "block";
+  }
+}
+
+function tick() {
+  $("clock").textContent = new Date().toLocaleTimeString("fi-FI",
+    { hour: "2-digit", minute: "2-digit" });
+}
+
+tick(); setInterval(tick, 1000);
+render({{ initial | tojson }});
+setInterval(poll, 3000);
+</script>
+</body>
+</html>

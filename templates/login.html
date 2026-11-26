@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAN Watch — Login</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #0f1218; color: #e9edf5; font: 16px system-ui, sans-serif; }
+  form { background: #171b24; border: 1px solid #2a3040; border-radius: 12px;
+    padding: 24px; width: min(320px, 90vw); }
+  input, button { font: inherit; width: 100%; padding: 12px; border-radius: 8px;
+    border: 1px solid #2a3040; background: #0c0f14; color: inherit;
+    margin-top: 8px; box-sizing: border-box; }
+  button { background: #ffb020; color: #111; font-weight: 700; border: none; }
+  .err { color: #ff6b6b; margin-top: 8px; }
+</style>
+</head>
+<body>
+<form method="post">
+  <label for="pin">Admin PIN</label>
+  <input id="pin" name="pin" type="password" inputmode="numeric" autofocus>
+  <button>Enter</button>
+  {% for msg in get_flashed_messages() %}<div class="err">{{ msg }}</div>{% endfor %}
+</form>
+</body>
+</html>

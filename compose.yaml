@@ -1,0 +1,20 @@
+services:
+  lan-watch:
+    build: .
+    image: localhost/lan-watch:latest
+    container_name: lan-watch
+    ports:
+      - "5000:5000"
+    volumes:
+      # Live source mount: edit on the host, Flask reloads automatically.
+      # :Z relabels for SELinux; harmless on systems without it.
+      - .:/app:Z
+      # Use the host's timezone so record timestamps match the wall clock.
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      # Set a PIN to protect the admin page (empty = no PIN).
+      ADMIN_PIN: ""
+      # Change this to any random string.
+      SECRET_KEY: "change-me-lan-party"
+      DB_PATH: /app/data/lan.db
+    restart: unless-stopped
